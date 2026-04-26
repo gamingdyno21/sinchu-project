@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — Sinchana Clinic</title>
+  <meta name="description" content="Register at Sinchana Clinic. Fill in your details to get your queue token." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="navbar-logo">🏥</div>
+      <div>
+        <span class="navbar-name">Sinchana Clinic</span>
+        <span class="navbar-tagline">Patient Registration</span>
+      </div>
+    </div>
+    <ul class="navbar-nav">
+      <li><a href="index.html" class="active">Register</a></li>
+      <li><a href="queue.html">Queue Status</a></li>
+    </ul>
+  </nav>
+
+  <!-- Toasts -->
+  <div id="toast-container"></div>
+
+  <main class="main-content">
+    <div class="container-sm">
+
+      <!-- Step 1: Form -->
+      <div id="form-section">
+        <div class="page-header" style="padding-top:2rem;">
+          <h1>Get Your Token</h1>
+          <p>Please fill in your details to join the queue</p>
+        </div>
+
+        <div class="card card-glow fade-in">
+          <div class="card-header">
+            <div class="card-icon">📋</div>
+            <div>
+              <div class="card-title">Patient Details</div>
+              <div class="card-subtitle">All fields are required</div>
+            </div>
+          </div>
+
+          <form id="registration-form" autocomplete="off">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="pat-name">Full Name</label>
+                <input id="pat-name" class="form-control" type="text" placeholder="e.g. Ravi Kumar" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pat-age">Age</label>
+                <input id="pat-age" class="form-control" type="number" min="1" max="120" placeholder="e.g. 35" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="pat-gender">Gender</label>
+                <select id="pat-gender" class="form-control" required>
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pat-phone">Phone Number</label>
+                <input id="pat-phone" class="form-control" type="tel" placeholder="10-digit mobile" maxlength="10" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="pat-address">Address</label>
+              <textarea id="pat-address" class="form-control" placeholder="House no, Street, City..." required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="pat-complaint">Chief Complaint <span style="color:var(--color-text3)">(optional)</span></label>
+              <input id="pat-complaint" class="form-control" type="text" placeholder="e.g. Fever, Headache, Cough..." />
+            </div>
+
+            <button id="submit-btn" class="btn btn-primary btn-full btn-lg" type="submit">
+              <span id="btn-text">🎫 Get My Token</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Step 2: Token Result (hidden till submit) -->
+      <div id="result-section" style="display:none;">
+        <div class="page-header" style="padding-top:2rem;">
+          <h1>You're In the Queue!</h1>
+          <p>Please keep this page open to track your status</p>
+        </div>
+
+        <div class="card card-glow fade-in">
+          <div class="token-result">
+            <div class="queue-token-label">Your Token Number</div>
+            <div class="token-num" id="result-token">T001</div>
+            <p>Registered at <span id="result-time">—</span></p>
+          </div>
+
+          <div class="divider"></div>
+
+          <div id="live-status">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+              <span class="section-title" style="margin:0;">Live Queue Status</span>
+              <span class="live-dot">LIVE</span>
+            </div>
+            <div class="queue-stats-grid" style="grid-template-columns:1fr 1fr;">
+              <div class="queue-stat">
+                <div class="queue-stat-num" id="res-current">—</div>
+                <div class="queue-stat-label">Now Serving</div>
+              </div>
+              <div class="queue-stat">
+                <div class="queue-stat-num" id="res-waiting">—</div>
+                <div class="queue-stat-label">Ahead of You</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="your-turn-banner" style="display:none;" class="card" style="background:rgba(0,229,176,0.1);border-color:var(--color-accent);text-align:center;margin-top:1rem;">
+            <div style="font-size:2.5rem;">🔔</div>
+            <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:800;color:var(--color-accent);margin:.5rem 0;">It's Your Turn!</div>
+            <p style="color:var(--color-text2);">Please proceed to the doctor's room now.</p>
+          </div>
+
+          <div class="divider"></div>
+          <div style="text-align:center;">
+            <button class="btn btn-outline" onclick="location.reload()">← Register Another Patient</button>
+            <a href="queue.html" class="btn btn-outline" style="margin-left:.5rem;">📺 View Queue</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/patient.js"></script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Portal — Sinchana Clinic</title>
+  <meta name="description" content="Doctor login and prescription portal for Sinchana Clinic." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .patient-info-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .info-chip {
+      background: var(--color-surface2); border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm); padding: 0.85rem 1rem;
+      text-align: center;
+    }
+    .info-chip-label { font-size: 0.7rem; color: var(--color-text2); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.25rem; }
+    .info-chip-value { font-size: 1rem; font-weight: 700; color: var(--color-text); }
+
+    .medicine-input-row { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .medicine-input-row input { flex: 1; }
+    .remove-med { background: rgba(255,95,109,0.1); border: 1px solid rgba(255,95,109,0.3); color: var(--color-danger); border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; cursor: pointer; transition: var(--transition); }
+    .remove-med:hover { background: rgba(255,95,109,0.25); }
+
+    .history-item {
+      background: var(--color-surface2); border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 0.75rem;
+      cursor: pointer; transition: var(--transition);
+    }
+    .history-item:hover { border-color: var(--color-primary); }
+    .history-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+
+    .no-patient {
+      text-align: center; padding: 4rem 2rem;
+    }
+    .no-patient .big-icon { font-size: 4rem; opacity: 0.3; margin-bottom: 1rem; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div id="toast-container"></div>
+
+  <!-- PIN Login Overlay -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-box slide-up">
+      <div class="login-icon">👨‍⚕️</div>
+      <div class="login-title">Doctor Portal</div>
+      <div class="login-subtitle">Sinchana Clinic — Enter your PIN to continue</div>
+      <form id="pin-form">
+        <div class="form-group">
+          <input id="pin-input" class="form-control pin-input" type="password"
+            maxlength="4" placeholder="••••" autocomplete="off" />
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" type="submit">Unlock →</button>
+      </form>
+      <div id="pin-error" style="color:var(--color-danger);font-size:0.85rem;margin-top:0.75rem;display:none;">
+        ❌ Incorrect PIN. Try again.
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Portal -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="navbar-logo">👨‍⚕️</div>
+      <div>
+        <span class="navbar-name">Sinchana Clinic</span>
+        <span class="navbar-tagline">Doctor Portal</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <span class="live-dot">LIVE</span>
+      <ul class="navbar-nav" style="display:flex;">
+        <li><a href="queue.html">Queue</a></li>
+        <li><a href="medicine.html">Pharmacy</a></li>
+        <li><a href="admin.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="container">
+
+      <div class="grid-2" style="align-items:start;">
+
+        <!-- LEFT: Current Patient + Prescription -->
+        <div>
+          <div class="section-title">Current Patient</div>
+
+          <!-- No patient state -->
+          <div id="no-patient-card" class="card">
+            <div class="no-patient">
+              <div class="big-icon">🪑</div>
+              <h3 style="font-family:var(--font-display);margin-bottom:.5rem;">No Patient Currently</h3>
+              <p style="color:var(--color-text2);">Waiting for next patient to arrive...</p>
+              <button class="btn btn-primary" style="margin-top:1.5rem;" onclick="callNext()">
+                📣 Call Next Patient
+              </button>
+            </div>
+          </div>
+
+          <!-- Patient info + form (shown when there's a current patient) -->
+          <div id="patient-card" class="card card-glow" style="display:none;">
+            <div class="card-header">
+              <div class="card-icon">🏷️</div>
+              <div>
+                <div class="card-title" id="doc-patient-token">T001</div>
+                <div class="card-subtitle" id="doc-patient-meta">—</div>
+              </div>
+              <span class="badge badge-serving" style="margin-left:auto;">SERVING</span>
+            </div>
+
+            <div class="patient-info-grid" id="patient-info-chips"></div>
+
+            <div class="divider"></div>
+
+            <!-- Prescription Form -->
+            <form id="prescription-form">
+              <div class="section-title">📝 Prescription</div>
+
+              <div class="form-group">
+                <label class="form-label">Diagnosis / Condition</label>
+                <input id="doc-diagnosis" class="form-control" type="text" placeholder="e.g. Viral fever, Hypertension..." required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Medicines</label>
+                <div id="medicine-list">
+                  <div class="medicine-input-row">
+                    <input class="form-control med-input" type="text" placeholder="e.g. Paracetamol 500mg – 1 tab TDS x 5 days" />
+                    <button type="button" class="remove-med" onclick="removeMedicineRow(this)">✕</button>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" style="margin-top:.5rem;" onclick="addMedicineRow()">
+                  + Add Medicine
+                </button>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Doctor's Notes</label>
+                <textarea id="doc-notes" class="form-control" placeholder="Additional instructions, follow-up date, diet advice..."></textarea>
+              </div>
+
+              <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                <button class="btn btn-success btn-lg" type="submit" id="save-rx-btn" style="flex:1;">
+                  💾 Save Prescription
+                </button>
+                <button class="btn btn-primary" type="button" onclick="callNext()" style="flex:1;">
+                  ⏭️ Call Next
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- RIGHT: Queue sidebar + History -->
+        <div>
+          <!-- Queue overview -->
+          <div class="card" style="margin-bottom:1.25rem;">
+            <div class="card-header">
+              <div class="card-icon">📊</div>
+              <div><div class="card-title">Queue Overview</div></div>
+              <span class="live-dot" style="margin-left:auto;">LIVE</span>
+            </div>
+            <div class="queue-stats-grid" style="grid-template-columns:1fr 1fr 1fr;">
+              <div class="queue-stat">
+                <div class="queue-stat-num" id="doc-stat-serving">—</div>
+                <div class="queue-stat-label">Serving</div>
+              </div>
+              <div class="queue-stat">
+                <div class="queue-stat-num" id="doc-stat-waiting">0</div>
+                <div class="queue-stat-label">Waiting</div>
+              </div>
+              <div class="queue-stat">
+                <div class="queue-stat-num" id="doc-stat-done">0</div>
+                <div class="queue-stat-label">Done</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Waiting list -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-icon">🕒</div>
+              <div><div class="card-title">Waiting Patients</div></div>
+            </div>
+            <div id="doctor-waiting-list">
+              <div class="empty-state" style="padding:2rem 1rem;">
+                <div class="empty-icon">✅</div><p>No one waiting</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/doctor.js"></script>
+</body>
+</html>

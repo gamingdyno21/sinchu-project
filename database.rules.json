@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "clinic": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sinchana Clinic — Hub</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .hub-hero {
+      text-align: center;
+      padding: 3.5rem 1.5rem 2rem;
+    }
+    .hub-logo {
+      width: 80px; height: 80px;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      border-radius: 24px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.5rem; margin: 0 auto 1.25rem;
+      box-shadow: 0 0 40px rgba(59,158,255,0.4);
+      animation: pulse-text 3s ease infinite;
+    }
+    .hub-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, #fff 0%, var(--color-primary) 50%, var(--color-accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    .hub-sub { color: var(--color-text2); font-size: 1rem; }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      padding: 1rem 2rem 3rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .hub-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.75rem;
+      text-decoration: none;
+      color: inherit;
+      display: flex; flex-direction: column;
+      transition: var(--transition);
+      position: relative; overflow: hidden;
+      cursor: pointer;
+    }
+    .hub-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, var(--card-color-a) 0%, transparent 60%);
+      opacity: 0; transition: var(--transition);
+    }
+    .hub-card:hover { transform: translateY(-6px); border-color: var(--card-accent); box-shadow: 0 16px 48px rgba(0,0,0,0.4); }
+    .hub-card:hover::before { opacity: 0.08; }
+
+    .hub-card-icon {
+      font-size: 2.5rem; margin-bottom: 1.25rem;
+      width: 60px; height: 60px;
+      background: var(--card-icon-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hub-card-title {
+      font-family: var(--font-display);
+      font-size: 1.25rem; font-weight: 800;
+      margin-bottom: 0.4rem;
+      color: var(--card-accent);
+    }
+    .hub-card-desc { font-size: 0.875rem; color: var(--color-text2); line-height: 1.6; flex: 1; }
+    .hub-card-footer {
+      margin-top: 1.25rem; padding-top: 1rem;
+      border-top: 1px solid var(--color-border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: var(--color-text3);
+    }
+    .hub-card-badge {
+      padding: 0.2rem 0.6rem; border-radius: 99px;
+      font-size: 0.7rem; font-weight: 700;
+      background: var(--card-badge-bg);
+      color: var(--card-accent);
+    }
+    .hub-card-arrow {
+      font-size: 1.1rem; color: var(--card-accent);
+      transition: transform 0.2s;
+    }
+    .hub-card:hover .hub-card-arrow { transform: translateX(4px); }
+
+    /* Per-card color themes */
+    .card-patient  { --card-accent: #3b9eff; --card-color-a: rgba(59,158,255,0.2); --card-icon-bg: rgba(59,158,255,0.1); --card-border: rgba(59,158,255,0.25); --card-badge-bg: rgba(59,158,255,0.12); }
+    .card-queue    { --card-accent: #00e5b0; --card-color-a: rgba(0,229,176,0.2);  --card-icon-bg: rgba(0,229,176,0.1);  --card-border: rgba(0,229,176,0.25);  --card-badge-bg: rgba(0,229,176,0.12); }
+    .card-doctor   { --card-accent: #c39bd3; --card-color-a: rgba(195,155,211,0.2); --card-icon-bg: rgba(195,155,211,0.1); --card-border: rgba(195,155,211,0.25); --card-badge-bg: rgba(195,155,211,0.12); }
+    .card-display  { --card-accent: #7ecfff; --card-color-a: rgba(126,207,255,0.2); --card-icon-bg: rgba(126,207,255,0.1); --card-border: rgba(126,207,255,0.25); --card-badge-bg: rgba(126,207,255,0.12); }
+    .card-medicine { --card-accent: #ffb347; --card-color-a: rgba(255,179,71,0.2); --card-icon-bg: rgba(255,179,71,0.1); --card-border: rgba(255,179,71,0.25);  --card-badge-bg: rgba(255,179,71,0.12); }
+    .card-admin    { --card-accent: #ff7675; --card-color-a: rgba(255,118,117,0.2); --card-icon-bg: rgba(255,118,117,0.1); --card-border: rgba(255,118,117,0.25); --card-badge-bg: rgba(255,118,117,0.12); }
+
+    .open-all-btn {
+      display: block;
+      width: fit-content;
+      margin: 0 auto 2rem;
+      padding: 1rem 2.5rem;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: #0a0f1e; font-weight: 800; font-family: var(--font-display);
+      font-size: 1rem; border: none; border-radius: 99px; cursor: pointer;
+      box-shadow: 0 4px 30px rgba(59,158,255,0.4);
+      transition: var(--transition);
+      text-decoration: none;
+    }
+    .open-all-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 40px rgba(59,158,255,0.6); }
+
+    .status-bar {
+      background: var(--color-surface);
+      border-top: 1px solid var(--color-border);
+      padding: 0.75rem 2rem;
+      display: flex; justify-content: center; align-items: center; gap: 2rem;
+      font-size: 0.8rem; color: var(--color-text2); margin-top: auto;
+    }
+    .status-item { display: flex; align-items: center; gap: 0.4rem; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div id="toast-container"></div>
+
+  <!-- Hero -->
+  <div class="hub-hero">
+    <div class="hub-logo">🏥</div>
+    <h1 class="hub-title">Sinchana Clinic</h1>
+    <p class="hub-sub">Digital Queue Management System</p>
+    <div style="margin-top:0.75rem;">
+      <span class="live-dot" id="db-status">Connecting...</span>
+    </div>
+  </div>
+
+  <!-- Open All Button -->
+  <button class="open-all-btn" onclick="openAll()">⚡ Open All Pages at Once</button>
+
+  <!-- Page Cards Grid -->
+  <div class="hub-grid">
+
+    <a class="hub-card card-patient" href="index.html" target="_blank" id="card-patient">
+      <div class="hub-card-icon">📋</div>
+      <div class="hub-card-title">Patient Registration</div>
+      <div class="hub-card-desc">Patients scan QR code and fill their details to get a token number and join the queue.</div>
+      <div class="hub-card-footer">
+        <span class="hub-card-badge">PUBLIC</span>
+        <div>
+          <span id="stat-waiting" style="color:var(--color-text2);margin-right:0.5rem;">— waiting</span>
+          <span class="hub-card-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="hub-card card-queue" href="queue.html" target="_blank">
+      <div class="hub-card-icon">📺</div>
+      <div class="hub-card-title">Live Queue Display</div>
+      <div class="hub-card-desc">Real-time queue board for the waiting room TV. Shows Now Serving, Next, and waiting list with voice announcements.</div>
+      <div class="hub-card-footer">
+        <span class="hub-card-badge">DISPLAY</span>
+        <div>
+          <span id="stat-current" style="color:var(--color-text2);margin-right:0.5rem;">Serving: —</span>
+          <span class="hub-card-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="hub-card card-doctor" href="doctor.html" target="_blank">
+      <div class="hub-card-icon">👨‍⚕️</div>
+      <div class="hub-card-title">Doctor Portal</div>
+      <div class="hub-card-desc">View current patient info, write diagnosis, add medicines and notes. Advance the queue with one click.</div>
+      <div class="hub-card-footer">
+        <span class="hub-card-badge">PIN: 0905</span>
+        <span class="hub-card-arrow">→</span>
+      </div>
+    </a>
+
+    <a class="hub-card card-display" href="doctor-display.html" target="_blank">
+      <div class="hub-card-icon">🖥️</div>
+      <div class="hub-card-title">Doctor's Display</div>
+      <div class="hub-card-desc">Full-screen display for the doctor's desk monitor — shows current patient details, IR sensor room status, and next patients in queue. No PIN needed.</div>
+      <div class="hub-card-footer">
+        <span class="hub-card-badge">DISPLAY</span>
+        <div>
+          <span id="stat-room" style="color:var(--color-text2);margin-right:0.5rem;">Room Ready</span>
+          <span class="hub-card-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="hub-card card-medicine" href="medicine.html" target="_blank">
+      <div class="hub-card-icon">💊</div>
+      <div class="hub-card-title">Medicine Counter</div>
+      <div class="hub-card-desc">Pharmacy view — see completed prescriptions, dispense medicines, and mark patients as done.</div>
+      <div class="hub-card-footer">
+        <span class="hub-card-badge">PHARMACY</span>
+        <div>
+          <span id="stat-pending" style="color:var(--color-text2);margin-right:0.5rem;">— pending</span>
+          <span class="hub-card-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="hub-card card-admin" href="admin.html" target="_blank">
+      <div class="hub-card-icon">⚙️</div>
+      <div class="hub-card-title">Admin Panel</div>
+      <div class="hub-card-desc">Reset queue, view all today's patients, export CSV report, print QR code, and manage operations.</div>
+      <div class="hub-card-footer">
+        <span class="hub-card-badge">PIN: 0905</span>
+        <div>
+          <span id="stat-total" style="color:var(--color-text2);margin-right:0.5rem;">— total today</span>
+          <span class="hub-card-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="status-item">🏥 Sinchana Clinic</div>
+    <div class="status-item">📡 Firebase: <span id="fb-status" style="color:var(--color-accent);margin-left:4px;">Connecting</span></div>
+    <div class="status-item">🕐 <span id="clock">—</span></div>
+    <div class="status-item">Doctor PIN: <strong style="color:var(--color-primary);">0905</strong></div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script>
+    // ── Clock ──
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString("en-IN", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ── Open All Pages ──
+    function openAll() {
+      const pages = ["index.html", "queue.html", "doctor-display.html", "doctor.html", "medicine.html", "admin.html"];
+      pages.forEach((page, i) => {
+        setTimeout(() => window.open(page, "_blank"), i * 300);
+      });
+    }
+
+    // ── Live Stats from Firebase ──
+    try {
+      ESP32_REF.on("value", (snap) => {
+        const esp = snap.val() || {};
+        const roomEl = document.getElementById("stat-room");
+        if (roomEl) {
+          if (esp.roomOccupied === true) {
+            roomEl.textContent = "🔴 In Consultation";
+            roomEl.style.color = "#ff6b6b";
+          } else {
+            roomEl.textContent = "🟢 Room Ready";
+            roomEl.style.color = "var(--color-accent)";
+          }
+        }
+      });
+
+      PATIENTS_REF.on("value", (snap) => {
+        const patients = snap.val() || {};
+        let waiting = 0, total = 0, pending = 0;
+
+        for (const token in patients) {
+          const p = patients[token];
+          total++;
+          if (p.status === "waiting" || p.status === "registered") waiting++;
+          if (p.status === "completed" && !p.dispensed) pending++;
+        }
+
+        document.getElementById("stat-waiting").textContent = `${waiting} waiting`;
+        document.getElementById("stat-pending").textContent = `${pending} pending`;
+        document.getElementById("stat-total").textContent = `${total} total today`;
+        document.getElementById("fb-status").textContent = "Connected";
+        document.getElementById("fb-status").style.color = "var(--color-accent)";
+        document.getElementById("db-status").textContent = "LIVE";
+      });
+
+      QUEUE_REF.on("value", (snap) => {
+        const q = snap.val() || {};
+        const cur = q.currentToken || "—";
+        document.getElementById("stat-current").textContent = `Serving: ${cur}`;
+      });
+
+    } catch(e) {
+      document.getElementById("fb-status").textContent = "Error";
+      document.getElementById("fb-status").style.color = "var(--color-danger)";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queue Display — Sinchana Clinic</title>
+  <meta name="description" content="Live queue status display for Sinchana Clinic waiting room." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    /* ── Extra styles for TV/large display mode ── */
+    .tv-layout { display: flex; flex-direction: column; min-height: calc(100vh - 68px); }
+    .now-serving-banner {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 2rem;
+      background: radial-gradient(ellipse at 50% 50%, rgba(59,158,255,0.12) 0%, transparent 70%);
+    }
+    .token-big {
+      font-family: var(--font-display);
+      font-size: clamp(6rem, 20vw, 14rem);
+      font-weight: 900; line-height: 1;
+      background: linear-gradient(135deg, #ffffff 0%, #3b9eff 50%, #00e5b0 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 60px rgba(59,158,255,0.5));
+      animation: pulse-text 3s ease infinite;
+    }
+    .serving-label {
+      font-family: var(--font-display);
+      font-size: 1.5rem; font-weight: 600;
+      color: var(--color-text2); text-transform: uppercase;
+      letter-spacing: 0.2em; margin-bottom: 1rem;
+    }
+    .bottom-strip {
+      background: var(--color-surface);
+      border-top: 1px solid var(--color-border);
+      padding: 1.5rem 2rem;
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem; align-items: center;
+    }
+    .strip-stat { text-align: center; }
+    .strip-num {
+      font-family: var(--font-display);
+      font-size: 2.5rem; font-weight: 800; color: var(--color-primary);
+    }
+    .strip-label { font-size: 0.75rem; color: var(--color-text2); text-transform: uppercase; letter-spacing: 0.08em; }
+    .queue-list-panel {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .queue-list-header {
+      padding: 1rem 1.25rem;
+      background: var(--color-surface2);
+      border-bottom: 1px solid var(--color-border);
+      font-family: var(--font-display); font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .queue-item {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--color-border);
+      transition: var(--transition);
+    }
+    .queue-item:last-child { border-bottom: none; }
+    .queue-item.active { background: rgba(59,158,255,0.08); border-left: 3px solid var(--color-primary); }
+    .queue-item.next { background: rgba(0,229,176,0.05); }
+    .queue-item-token {
+      font-family: var(--font-display); font-weight: 800; font-size: 1.2rem;
+      color: var(--color-primary); min-width: 60px;
+    }
+    .queue-item.active .queue-item-token { color: #fff; }
+    .queue-item-info { flex: 1; }
+    .queue-item-name { font-weight: 600; font-size: 0.95rem; }
+    .queue-item-meta { font-size: 0.78rem; color: var(--color-text2); }
+
+    /* Sound toggle */
+    .sound-btn {
+      background: rgba(59,158,255,0.1); border: 1px solid rgba(59,158,255,0.3);
+      color: var(--color-primary); border-radius: var(--radius-sm);
+      padding: 0.5rem 0.75rem; cursor: pointer; font-size: 0.85rem;
+      transition: var(--transition);
+    }
+    .sound-btn:hover { background: rgba(59,158,255,0.2); }
+    .sound-btn.muted { opacity: 0.4; }
+
+    /* ── IR Sensor Room Status Banner ── */
+    .ir-banner {
+      display: none;
+      align-items: center; justify-content: center; gap: 1rem;
+      padding: 0.9rem 2rem;
+      font-family: var(--font-display);
+      font-size: 1.15rem; font-weight: 800;
+      letter-spacing: 0.05em;
+      position: relative; z-index: 5;
+    }
+    .ir-banner.show { display: flex; }
+    .ir-banner.occupied {
+      background: linear-gradient(90deg, rgba(255,107,107,0.18), rgba(255,107,107,0.08), rgba(255,107,107,0.18));
+      color: #ff6b6b;
+      border-bottom: 1px solid rgba(255,107,107,0.3);
+      animation: ir-pulse 2s ease infinite;
+    }
+    .ir-banner.ready {
+      background: linear-gradient(90deg, rgba(0,229,176,0.15), rgba(0,229,176,0.06), rgba(0,229,176,0.15));
+      color: var(--color-accent);
+      border-bottom: 1px solid rgba(0,229,176,0.25);
+    }
+    .ir-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: currentColor; flex-shrink: 0;
+    }
+    .ir-banner.occupied .ir-dot { animation: ir-pulse 1s ease infinite; }
+    @keyframes ir-pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div id="toast-container"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="navbar-logo">🏥</div>
+      <div>
+        <span class="navbar-name">Sinchana Clinic</span>
+        <span class="navbar-tagline">Live Queue Display</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <span class="live-dot">LIVE</span>
+      <button class="sound-btn" id="sound-toggle" title="Toggle announcements">🔊 Sound ON</button>
+      <ul class="navbar-nav" style="display:flex;">
+        <li><a href="index.html">Register</a></li>
+        <li><a href="doctor.html">Doctor</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- IR Sensor Room Status Banner -->
+  <div class="ir-banner" id="ir-banner">
+    <div class="ir-dot"></div>
+    <span id="ir-banner-text">Room Ready</span>
+  </div>
+
+  <div class="tv-layout">
+    <!-- Main Now Serving -->
+    <div class="now-serving-banner">
+      <div class="serving-label" id="serving-label-text">Now Serving</div>
+      <div class="token-big" id="current-token">—</div>
+      <div id="current-patient-name" style="color:var(--color-text2);font-size:1.2rem;margin-top:0.75rem;font-weight:500;"></div>
+
+      <!-- Two-column: Next + Queue list -->
+      <div style="width:100%;max-width:1000px;margin-top:2.5rem;display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+
+        <!-- Next token card -->
+        <div class="card" style="text-align:center;">
+          <div class="queue-token-label">Next Patient</div>
+          <div style="font-family:var(--font-display);font-size:3.5rem;font-weight:900;color:var(--color-accent);line-height:1.1;" id="next-token">—</div>
+          <div id="next-patient-name" style="color:var(--color-text2);font-size:0.95rem;margin-top:0.4rem;"></div>
+        </div>
+
+        <!-- Waiting queue list -->
+        <div class="queue-list-panel">
+          <div class="queue-list-header">
+            <span>🕒 Waiting List</span>
+            <span id="waiting-count" style="color:var(--color-primary);font-size:0.9rem;">0 patients</span>
+          </div>
+          <div id="queue-list-body">
+            <div class="empty-state"><div class="empty-icon">✅</div><p>No patients waiting</p></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom stats strip -->
+    <div class="bottom-strip">
+      <div class="strip-stat">
+        <div class="strip-num" id="stat-total">0</div>
+        <div class="strip-label">Total Today</div>
+      </div>
+      <div class="strip-stat" style="border-left:1px solid var(--color-border);border-right:1px solid var(--color-border);">
+        <div class="strip-num" id="stat-waiting">0</div>
+        <div class="strip-label">Waiting</div>
+      </div>
+      <div class="strip-stat">
+        <div class="strip-num" id="stat-completed">0</div>
+        <div class="strip-label">Completed</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/queue.js"></script>
+</body>
+</html>

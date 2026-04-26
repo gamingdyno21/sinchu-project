@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medicine Counter — Sinchana Clinic</title>
+  <meta name="description" content="Medicine dispensing counter for Sinchana Clinic pharmacy." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .rx-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      transition: var(--transition);
+      animation: fadeIn 0.4s ease;
+    }
+    .rx-card:hover { border-color: var(--color-border2); }
+    .rx-card.pending { border-left: 3px solid var(--color-warning); }
+    .rx-card.dispensed-card { border-left: 3px solid var(--color-success); opacity: 0.65; }
+    .rx-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;
+    }
+    .rx-token-label { font-family: var(--font-display); font-size: 1.8rem; font-weight: 900; color: var(--color-primary); line-height: 1; }
+    .rx-patient-name { font-size: 1rem; font-weight: 600; margin-top: 0.25rem; }
+    .rx-patient-meta { font-size: 0.8rem; color: var(--color-text2); }
+    .rx-body { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 1rem; }
+    .rx-section-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text2); font-weight: 600; margin-bottom: 0.5rem; }
+    .rx-diagnosis { font-size: 1rem; font-weight: 600; color: var(--color-text); }
+    .rx-notes { font-size: 0.85rem; color: var(--color-text2); margin-top: 0.25rem; }
+    .rx-time { font-size: 0.75rem; color: var(--color-text3); margin-top: 0.5rem; }
+    .tabs {
+      display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--color-border); padding-bottom: 0.75rem;
+    }
+    .tab-btn {
+      padding: 0.5rem 1.25rem; border-radius: 99px;
+      background: transparent; border: 1px solid var(--color-border);
+      color: var(--color-text2); cursor: pointer; font-size: 0.875rem; font-weight: 500;
+      transition: var(--transition);
+    }
+    .tab-btn.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+    .tab-btn:hover:not(.active) { background: var(--color-surface2); color: var(--color-text); }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div id="toast-container"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="navbar-logo">💊</div>
+      <div>
+        <span class="navbar-name">Sinchana Clinic</span>
+        <span class="navbar-tagline">Medicine Counter</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <span class="live-dot">LIVE</span>
+      <ul class="navbar-nav" style="display:flex;">
+        <li><a href="queue.html">Queue</a></li>
+        <li><a href="doctor.html">Doctor</a></li>
+        <li><a href="admin.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="container-md">
+
+      <div class="page-header" style="padding-top:2rem;">
+        <h1>Medicine Counter</h1>
+        <p>Dispense medicines and mark patients as completed</p>
+      </div>
+
+      <!-- Stats row -->
+      <div class="queue-stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:1.5rem;">
+        <div class="queue-stat">
+          <div class="queue-stat-num" id="med-stat-pending" style="color:var(--color-warning);">0</div>
+          <div class="queue-stat-label">Pending</div>
+        </div>
+        <div class="queue-stat">
+          <div class="queue-stat-num" id="med-stat-dispensed" style="color:var(--color-success);">0</div>
+          <div class="queue-stat-label">Dispensed</div>
+        </div>
+        <div class="queue-stat">
+          <div class="queue-stat-num" id="med-stat-total">0</div>
+          <div class="queue-stat-label">Total Prescriptions</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-pending" onclick="switchTab('pending')">⏳ Pending</button>
+        <button class="tab-btn" id="tab-dispensed" onclick="switchTab('dispensed')">✅ Dispensed</button>
+      </div>
+
+      <!-- Pending prescriptions -->
+      <div id="pending-list">
+        <div class="empty-state">
+          <div class="empty-icon">⏳</div>
+          <p>No pending prescriptions</p>
+        </div>
+      </div>
+
+      <!-- Dispensed prescriptions -->
+      <div id="dispensed-list" style="display:none;">
+        <div class="empty-state">
+          <div class="empty-icon">✅</div>
+          <p>No dispensed prescriptions yet</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/medicine.js"></script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Sinchana Clinic</title>
+  <meta name="description" content="Admin control panel for Sinchana Clinic queue management." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .admin-action-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 1rem; margin-bottom:1.5rem; }
+    .action-card {
+      background: var(--color-surface); border: 1px solid var(--color-border);
+      border-radius: var(--radius); padding: 1.5rem;
+      text-align: center; cursor: pointer;
+      transition: var(--transition);
+    }
+    .action-card:hover { border-color: var(--color-primary); transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+    .action-card .action-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    .action-card .action-title { font-family: var(--font-display); font-weight: 700; font-size: 1rem; margin-bottom: 0.25rem; }
+    .action-card .action-desc { font-size: 0.8rem; color: var(--color-text2); }
+
+    .filter-row { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .filter-row select, .filter-row input { flex: 1; min-width: 150px; }
+
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px;
+    }
+    .sd-waiting { background: var(--color-warning); }
+    .sd-serving { background: var(--color-primary); animation: blink 1.2s infinite; }
+    .sd-completed { background: var(--color-success); }
+    .sd-dispensed { background: #2ecc71; }
+    .sd-registered { background: #95a5a6; }
+
+    .qr-box {
+      background: white; padding: 1.5rem; border-radius: var(--radius);
+      display: inline-block; margin: 0 auto;
+    }
+    .qr-wrapper { text-align: center; }
+    .qr-url { font-family: monospace; font-size: 0.85rem; color: var(--color-text2); margin-top: 0.75rem; word-break: break-all; }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <!-- QR Code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div id="toast-container"></div>
+
+  <!-- PIN Login Overlay -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-box slide-up">
+      <div class="login-icon">🔐</div>
+      <div class="login-title">Admin Panel</div>
+      <div class="login-subtitle">Enter doctor PIN to access admin controls</div>
+      <form id="pin-form">
+        <div class="form-group">
+          <input id="pin-input" class="form-control pin-input" type="password" maxlength="4" placeholder="••••" autocomplete="off" />
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" type="submit">Unlock Admin →</button>
+      </form>
+      <div id="pin-error" style="color:var(--color-danger);font-size:0.85rem;margin-top:0.75rem;display:none;">❌ Incorrect PIN.</div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="navbar-logo">⚙️</div>
+      <div>
+        <span class="navbar-name">Sinchana Clinic</span>
+        <span class="navbar-tagline">Admin Panel</span>
+      </div>
+    </div>
+    <ul class="navbar-nav" style="display:flex;">
+      <li><a href="index.html">Register</a></li>
+      <li><a href="queue.html">Queue</a></li>
+      <li><a href="doctor.html">Doctor</a></li>
+      <li><a href="medicine.html">Pharmacy</a></li>
+    </ul>
+  </nav>
+
+  <main class="main-content">
+    <div class="container">
+
+      <div class="page-header" style="padding-top:2rem;">
+        <h1>Admin Panel</h1>
+        <p>Manage queue, view all patients, download reports</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="queue-stats-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:2rem;" id="admin-stats">
+        <div class="queue-stat"><div class="queue-stat-num" id="a-total">0</div><div class="queue-stat-label">Total</div></div>
+        <div class="queue-stat"><div class="queue-stat-num" id="a-waiting" style="color:var(--color-warning);">0</div><div class="queue-stat-label">Waiting</div></div>
+        <div class="queue-stat"><div class="queue-stat-num" id="a-serving" style="color:var(--color-primary);">0</div><div class="queue-stat-label">Serving</div></div>
+        <div class="queue-stat"><div class="queue-stat-num" id="a-completed" style="color:var(--color-accent);">0</div><div class="queue-stat-label">Completed</div></div>
+        <div class="queue-stat"><div class="queue-stat-num" id="a-dispensed" style="color:#2ecc71;">0</div><div class="queue-stat-label">Dispensed</div></div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;gap:1.5rem;">
+
+        <!-- LEFT: Actions + QR -->
+        <div>
+          <div class="section-title">⚡ Quick Actions</div>
+          <div class="admin-action-grid">
+            <div class="action-card" onclick="resetQueue()">
+              <div class="action-icon">🔄</div>
+              <div class="action-title">Reset Queue</div>
+              <div class="action-desc">Clear all today's patients and restart tokens from T001</div>
+            </div>
+            <div class="action-card" onclick="callNextAdmin()">
+              <div class="action-icon">📣</div>
+              <div class="action-title">Call Next Patient</div>
+              <div class="action-desc">Manually advance the queue to the next waiting patient</div>
+            </div>
+            <div class="action-card" onclick="downloadCSV()">
+              <div class="action-icon">📥</div>
+              <div class="action-title">Download Report</div>
+              <div class="action-desc">Export today's patient list as a CSV file</div>
+            </div>
+            <div class="action-card" onclick="document.getElementById('qr-section').scrollIntoView({behavior:'smooth'})">
+              <div class="action-icon">📱</div>
+              <div class="action-title">View QR Code</div>
+              <div class="action-desc">Print or display the patient registration QR code</div>
+            </div>
+          </div>
+
+          <!-- QR Code Section -->
+          <div class="card" id="qr-section">
+            <div class="card-header">
+              <div class="card-icon">📱</div>
+              <div><div class="card-title">Patient Registration QR</div><div class="card-subtitle">Patients scan this to join the queue</div></div>
+            </div>
+            <div class="qr-wrapper">
+              <div class="qr-box">
+                <div id="qrcode"></div>
+              </div>
+              <div class="qr-url" id="qr-url-label"></div>
+              <div style="margin-top:1rem;">
+                <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print QR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Patient table -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <div class="section-title" style="margin:0;">Today's Patients</div>
+            <span class="live-dot">LIVE</span>
+          </div>
+
+          <div class="filter-row">
+            <select id="filter-status" class="form-control" onchange="applyFilters()">
+              <option value="">All Statuses</option>
+              <option value="waiting">Waiting</option>
+              <option value="serving">Serving</option>
+              <option value="completed">Completed</option>
+              <option value="dispensed">Dispensed</option>
+            </select>
+            <input id="filter-search" class="form-control" type="text" placeholder="Search name / token..." oninput="applyFilters()" />
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Name</th>
+                  <th>Age</th>
+                  <th>Phone</th>
+                  <th>Status</th>
+                  <th>Time</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-patient-table">
+                <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--color-text2);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
